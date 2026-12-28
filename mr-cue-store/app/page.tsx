@@ -1,10 +1,45 @@
 import { Suspense } from "react";
-import { fetchProductsFromDB } from "./lib/store";
+import { connection } from "next/server";
+import {
+  fetchProductsFromDB,
+  DEFAULT_SITE_SETTINGS,
+  type SiteSettings,
+} from "./lib/store";
+import { getAdminSupabase } from "./lib/supabase";
 import StorefrontClient from "./components/StorefrontClient";
 
+async function fetchSiteSettings(): Promise<SiteSettings> {
+  await connection();
+  const supabase = getAdminSupabase();
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select(
+      "store_name, logo_url, currency, accent_color, surface_color, banner_text"
+    )
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (error || !data) {
+    return DEFAULT_SITE_SETTINGS;
+  }
+
+  return {
+    store_name: data.store_name || DEFAULT_SITE_SETTINGS.store_name,
+    logo_url: data.logo_url || DEFAULT_SITE_SETTINGS.logo_url,
+    currency: data.currency || DEFAULT_SITE_SETTINGS.currency,
+    accent_color: data.accent_color || DEFAULT_SITE_SETTINGS.accent_color,
+    surface_color: data.surface_color || DEFAULT_SITE_SETTINGS.surface_color,
+    banner_text: data.banner_text || DEFAULT_SITE_SETTINGS.banner_text,
+  };
+}
+
 async function ProductsLoader() {
-  const products = await fetchProductsFromDB();
-  return <StorefrontClient products={products} />;
+  const [products, settings] = await Promise.all([
+    fetchProductsFromDB(),
+    fetchSiteSettings(),
+  ]);
+
+  return <StorefrontClient products={products} settings={settings} />;
 }
 
 export default function HomePage() {

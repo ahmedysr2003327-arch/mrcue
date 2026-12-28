@@ -3,48 +3,107 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MessageCircle, MapPin, Phone, Clock } from "lucide-react";
-import { CATEGORIES, getGeneralWhatsAppLink } from "../lib/store";
+import {
+  CATEGORIES,
+  DEFAULT_SITE_SETTINGS,
+  type SiteSettings,
+  getGeneralWhatsAppLink,
+} from "../lib/store";
 
-export default function Footer() {
+interface FooterProps {
+  settings?: Partial<SiteSettings> | null;
+}
+
+export default function Footer({ settings }: FooterProps) {
   const [year, setYear] = useState<number>(2026);
+  const [logoStatus, setLogoStatus] = useState<"loading" | "loaded" | "error">(
+    "loading"
+  );
+
+  const activeSettings: SiteSettings = {
+    store_name: settings?.store_name || DEFAULT_SITE_SETTINGS.store_name,
+    logo_url: settings?.logo_url || DEFAULT_SITE_SETTINGS.logo_url,
+    currency: settings?.currency || DEFAULT_SITE_SETTINGS.currency,
+    accent_color: settings?.accent_color || DEFAULT_SITE_SETTINGS.accent_color,
+    surface_color:
+      settings?.surface_color || DEFAULT_SITE_SETTINGS.surface_color,
+    banner_text: settings?.banner_text || DEFAULT_SITE_SETTINGS.banner_text,
+  };
 
   useEffect(() => {
     setYear(new Date().getFullYear());
   }, []);
 
+  useEffect(() => {
+    setLogoStatus(activeSettings.logo_url.trim() ? "loading" : "error");
+  }, [activeSettings.logo_url]);
+
+  const logoUrl = activeSettings.logo_url.trim();
+  const accent = activeSettings.accent_color;
+  const storeName = activeSettings.store_name;
+
   return (
-    <footer className="border-t border-[#D4AF37]/20 bg-[#080808] pt-14 pb-8 text-gray-300" dir="rtl">
+    <footer
+      className="border-t bg-[#080808] pt-14 pb-8 text-gray-300"
+      dir="rtl"
+      style={{ borderColor: `${accent}33` }}
+    >
       <div className="mx-auto max-w-7xl px-4">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
           {/* Brand */}
-          <div>
+          <div className="min-w-0">
             <div className="mb-4 flex items-center gap-3">
-              <img
-                src="/logo.webp"
-                alt="MR CUE"
-                className="h-12 w-12 rounded-lg border border-[#D4AF37]/40 object-cover"
-              />
-              <div>
-                <h3 className="text-xl font-bold tracking-widest text-[#D4AF37]">
-                  MR CUE
+              {logoUrl && logoStatus !== "error" ? (
+                <img
+                  key={logoUrl}
+                  src={logoUrl}
+                  alt={storeName}
+                  onLoad={() => setLogoStatus("loaded")}
+                  onError={() => setLogoStatus("error")}
+                  className="h-12 w-12 shrink-0 rounded-lg border object-cover"
+                  style={{ borderColor: `${accent}66` }}
+                />
+              ) : (
+                <div
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border text-xs font-extrabold"
+                  style={{
+                    borderColor: `${accent}66`,
+                    color: accent,
+                    backgroundColor: `${accent}14`,
+                  }}
+                >
+                  {storeName.slice(0, 2)}
+                </div>
+              )}
+              <div className="min-w-0">
+                <h3
+                  className="truncate text-xl font-bold tracking-widest"
+                  style={{ color: accent }}
+                >
+                  {storeName}
                 </h3>
-                <p className="text-xs text-gray-400">أدوات بلياردو احترافية</p>
+                <p className="truncate text-xs text-gray-400">
+                  أدوات بلياردو احترافية
+                </p>
               </div>
             </div>
             <p className="text-sm leading-relaxed text-gray-400">
-              وجهتك الأولى لعصي البلياردو، الكرات الأصلية، والطاولات والإكسسوارات الاحترافية بأعلى جودة وأفضل سعر.
+              وجهتك الأولى لعصي البلياردو، الكرات الأصلية، والطاولات والإكسسوارات
+              الاحترافية بأعلى جودة وأفضل سعر.
             </p>
           </div>
 
           {/* Categories */}
-          <div>
-            <h4 className="mb-4 font-bold text-[#D4AF37]">الأقسام والفئات</h4>
+          <div className="min-w-0">
+            <h4 className="mb-4 font-bold" style={{ color: accent }}>
+              الأقسام والفئات
+            </h4>
             <ul className="space-y-2 text-sm">
               {CATEGORIES.map((cat) => (
                 <li key={cat}>
                   <Link
                     href="/#products"
-                    className="text-gray-400 transition hover:text-[#D4AF37]"
+                    className="text-gray-400 transition hover:text-white"
                   >
                     {cat}
                   </Link>
@@ -54,21 +113,32 @@ export default function Footer() {
           </div>
 
           {/* Quick Links */}
-          <div>
-            <h4 className="mb-4 font-bold text-[#D4AF37]">روابط سريعة</h4>
+          <div className="min-w-0">
+            <h4 className="mb-4 font-bold" style={{ color: accent }}>
+              روابط سريعة
+            </h4>
             <ul className="space-y-2 text-sm">
               <li>
-                <Link href="/" className="text-gray-400 transition hover:text-[#D4AF37]">
+                <Link
+                  href="/"
+                  className="text-gray-400 transition hover:text-white"
+                >
                   الرئيسية
                 </Link>
               </li>
               <li>
-                <Link href="/#products" className="text-gray-400 transition hover:text-[#D4AF37]">
+                <Link
+                  href="/#products"
+                  className="text-gray-400 transition hover:text-white"
+                >
                   كل المنتجات
                 </Link>
               </li>
               <li>
-                <Link href="/admin" className="text-gray-400 transition hover:text-[#D4AF37]">
+                <Link
+                  href="/admin"
+                  className="text-gray-400 transition hover:text-white"
+                >
                   لوحة التحكم (Dashboard)
                 </Link>
               </li>
@@ -76,36 +146,49 @@ export default function Footer() {
           </div>
 
           {/* Contact */}
-          <div>
-            <h4 className="mb-4 font-bold text-[#D4AF37]">تواصل معنا</h4>
+          <div className="min-w-0">
+            <h4 className="mb-4 font-bold" style={{ color: accent }}>
+              تواصل معنا
+            </h4>
             <ul className="space-y-3 text-sm text-gray-400">
               <li className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-[#D4AF37]" />
-                <span dir="ltr">+20 100 000 0000</span>
+                <Phone
+                  className="h-4 w-4 shrink-0"
+                  style={{ color: accent }}
+                />
+                <span dir="ltr">+20 100 771 2634</span>
               </li>
-              <li className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-[#D4AF37]" />
-                <span>مصر - شحن لجميع المحافظات</span>
+              <li className="flex items-start gap-2">
+                <MapPin
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  style={{ color: accent }}
+                />
+                <span className="break-words">مصر - شحن لجميع المحافظات</span>
               </li>
-              <li className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-[#D4AF37]" />
-                <span>يومياً من 12 ظهراً حتى 12 منتصف الليل</span>
+              <li className="flex items-start gap-2">
+                <Clock
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  style={{ color: accent }}
+                />
+                <span className="break-words">
+                  يومياً من 12 ظهراً حتى 12 منتصف الليل
+                </span>
               </li>
             </ul>
             <a
               href={getGeneralWhatsAppLink()}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-500"
+              className="mt-5 inline-flex max-w-full items-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-500"
             >
-              <MessageCircle className="h-4 w-4" />
-              تواصل واتساب الآن
+              <MessageCircle className="h-4 w-4 shrink-0" />
+              <span className="truncate">تواصل واتساب الآن</span>
             </a>
           </div>
         </div>
 
         <div className="mt-12 border-t border-white/10 pt-6 text-center text-xs text-gray-500">
-          © {year} MR CUE. جميع الحقوق محفوظة.
+          © {year} {storeName}. جميع الحقوق محفوظة.
         </div>
       </div>
     </footer>
