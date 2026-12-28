@@ -1,3 +1,5 @@
+import { getPublicSupabase } from "./supabase";
+
 export interface Product {
   id: string;
   name: string;
@@ -60,14 +62,33 @@ export function getGeneralWhatsAppLink() {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
-export function loadProducts(): Product[] {
-  if (typeof window === "undefined") return DEFAULT_PRODUCTS;
-  const saved = localStorage.getItem("mr_cue_products");
-  return saved ? JSON.parse(saved) : DEFAULT_PRODUCTS;
-}
+export async function fetchProductsFromDB(): Promise<Product[]> {
+  try {
+    if (
+      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ) {
+      return DEFAULT_PRODUCTS;
+    }
 
-export function saveProducts(products: Product[]) {
-  if (typeof window !== "undefined") {
-    localStorage.setItem("mr_cue_products", JSON.stringify(products));
+    const supabase = getPublicSupabase();
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, name, price, category, image_url")
+      .order("created_at", { ascending: false });
+
+    if (error || !data || data.length === 0) {
+      return DEFAULT_PRODUCTS;
+    }
+
+    return data.map((row) => ({
+      id: String(row.id),
+      name: row.name,
+      price: row.price,
+      category: row.category,
+      image: row.image_url,
+    }));
+  } catch {
+    return DEFAULT_PRODUCTS;
   }
 }

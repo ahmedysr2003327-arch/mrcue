@@ -1,8 +1,13 @@
 "use server";
 
+import crypto from "crypto";
 import { revalidatePath } from "next/cache";
 import { getAdminSupabase } from "../lib/supabase";
-import { createAdminSession, clearAdminSession, isAdminAuthenticated } from "../lib/auth";
+import {
+  createAdminSession,
+  clearAdminSession,
+  isAdminAuthenticated,
+} from "../lib/auth";
 
 export async function loginAdmin(email: string, password: string) {
   if (
@@ -17,6 +22,7 @@ export async function loginAdmin(email: string, password: string) {
 
 export async function logoutAdmin() {
   await clearAdminSession();
+  revalidatePath("/admin");
 }
 
 export async function createProductWithImage(formData: FormData) {
@@ -46,24 +52,29 @@ export async function createProductWithImage(formData: FormData) {
       upsert: false,
     });
 
-  if (uploadError) {
-    return { ok: false, error: "فشل رفع الصورة" };
+if (uploadError) {
+    console.error("Supabase Upload Error:", uploadError);
+    return { ok: false, error: `فشل رفع الصورة: ${uploadError.message}` };
   }
 
   const { data: publicUrlData } = supabase.storage
     .from("products")
     .getPublicUrl(filePath);
 
-  const { error: insertError } = await supabase.from("products").insert({
+ const { error: insertError } = await supabase.from("products").insert({
     name,
     price,
     category,
+    image: publicUrlData.publicUrl,
     image_url: publicUrlData.publicUrl,
   });
-
-  if (insertError) {
-    return { ok: false, error: "فشل حفظ المنتج" };
-  }
+if (insertError) {
+  console.error("Supabase Insert Error:", insertError);
+  return {
+    ok: false,
+    error: `فشل حفظ المنتج في قاعدة البيانات: ${insertError.message}`,
+  };
+}
 
   revalidatePath("/");
   revalidatePath("/admin");

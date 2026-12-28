@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 const COOKIE_NAME = "mr_cue_admin_session";
 
@@ -9,8 +10,12 @@ function sign(value: string) {
 }
 
 export async function createAdminSession() {
+  await connection();
   const payload = Buffer.from(
-    JSON.stringify({ role: "admin", exp: Date.now() + 1000 * 60 * 60 * 24 * 7 })
+    JSON.stringify({
+      role: "admin",
+      exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
+    })
   ).toString("base64url");
   const token = `${payload}.${sign(payload)}`;
 
@@ -30,6 +35,7 @@ export async function clearAdminSession() {
 }
 
 export async function isAdminAuthenticated(): Promise<boolean> {
+  await connection();
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
   if (!token) return false;
@@ -44,8 +50,14 @@ export async function isAdminAuthenticated(): Promise<boolean> {
   if (!crypto.timingSafeEqual(sigBuf, expBuf)) return false;
 
   try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    return data.role === "admin" && typeof data.exp === "number" && data.exp > Date.now();
+    const data = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8")
+    );
+    return (
+      data.role === "admin" &&
+      typeof data.exp === "number" &&
+      data.exp > Date.now()
+    );
   } catch {
     return false;
   }
