@@ -1,17 +1,14 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { getAdminSupabase } from "../lib/supabase";
 import { isAdminAuthenticated } from "../lib/auth";
-import type { Product } from "../lib/store";
-import AdminClient, { type SiteSettings } from "./AdminClient";
-
-const DEFAULT_SETTINGS: SiteSettings = {
-  store_name: "MR CUE",
-  logo_url: "",
-  currency: "ج.م",
-  accent_color: "#D4AF37",
-  surface_color: "#161616",
-  banner_text: "",
-};
+import {
+  DEFAULT_SITE_SETTINGS,
+  fetchOffersFromDB,
+  fetchProductsFromDB,
+  type SiteSettings,
+} from "../lib/store";
+import AdminClient from "./AdminClient";
 
 async function getSiteSettings(): Promise<SiteSettings> {
   const supabase = getAdminSupabase();
@@ -24,47 +21,36 @@ async function getSiteSettings(): Promise<SiteSettings> {
     .maybeSingle();
 
   if (error || !data) {
-    return DEFAULT_SETTINGS;
+    return DEFAULT_SITE_SETTINGS;
   }
 
   return {
-    store_name: data.store_name || DEFAULT_SETTINGS.store_name,
-    logo_url: data.logo_url || DEFAULT_SETTINGS.logo_url,
-    currency: data.currency || DEFAULT_SETTINGS.currency,
-    accent_color: data.accent_color || DEFAULT_SETTINGS.accent_color,
-    surface_color: data.surface_color || DEFAULT_SETTINGS.surface_color,
-    banner_text: data.banner_text || DEFAULT_SETTINGS.banner_text,
+    store_name: data.store_name || DEFAULT_SITE_SETTINGS.store_name,
+    logo_url: data.logo_url || DEFAULT_SITE_SETTINGS.logo_url,
+    currency: data.currency || DEFAULT_SITE_SETTINGS.currency,
+    accent_color: data.accent_color || DEFAULT_SITE_SETTINGS.accent_color,
+    surface_color: data.surface_color || DEFAULT_SITE_SETTINGS.surface_color,
+    banner_text: data.banner_text || DEFAULT_SITE_SETTINGS.banner_text,
   };
 }
 
-async function getProducts(): Promise<Product[]> {
-  const supabase = getAdminSupabase();
-  const { data, error } = await supabase
-    .from("products")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error || !data) {
-    return [];
-  }
-
-  return data.map((row) => ({
-    ...row,
-    image: row.image_url || row.image || "",
-  })) as Product[];
-}
-
 async function AdminContent() {
-  const [authenticated, products, settings] = await Promise.all([
+  await connection();
+
+  const [authenticated, settings] = await Promise.all([
     isAdminAuthenticated(),
-    getProducts(),
     getSiteSettings(),
   ]);
+
+  const [products, offers] = authenticated
+    ? await Promise.all([fetchProductsFromDB(), fetchOffersFromDB(false)])
+    : [[], []];
 
   return (
     <AdminClient
       isAuthenticated={authenticated}
       initialProducts={products}
+      initialOffers={offers}
       initialSettings={settings}
     />
   );

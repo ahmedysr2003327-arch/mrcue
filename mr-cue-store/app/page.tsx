@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import {
   fetchProductsFromDB,
+  fetchOffersFromDB,
   DEFAULT_SITE_SETTINGS,
   type SiteSettings,
 } from "./lib/store";
@@ -9,7 +10,6 @@ import { getAdminSupabase } from "./lib/supabase";
 import StorefrontClient from "./components/StorefrontClient";
 
 async function fetchSiteSettings(): Promise<SiteSettings> {
-  await connection();
   const supabase = getAdminSupabase();
   const { data, error } = await supabase
     .from("site_settings")
@@ -34,19 +34,31 @@ async function fetchSiteSettings(): Promise<SiteSettings> {
 }
 
 async function ProductsLoader() {
-  const [products, settings] = await Promise.all([
+  await connection();
+
+  const [products, offers, settings] = await Promise.all([
     fetchProductsFromDB(),
+    fetchOffersFromDB(true),
     fetchSiteSettings(),
   ]);
 
-  return <StorefrontClient products={products} settings={settings} />;
+  return (
+    <StorefrontClient
+      products={products}
+      offers={offers}
+      settings={settings}
+    />
+  );
 }
 
 export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#0d0d0d] text-[#D4AF37]">
+        <div
+          className="flex min-h-screen items-center justify-center bg-[#0d0d0d] text-[#D4AF37]"
+          dir="rtl"
+        >
           جاري تحميل المنتجات...
         </div>
       }

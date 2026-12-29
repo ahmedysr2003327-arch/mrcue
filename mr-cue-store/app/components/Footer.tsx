@@ -12,9 +12,10 @@ import {
 
 interface FooterProps {
   settings?: Partial<SiteSettings> | null;
+  onSelectCategory?: (category: string) => void;
 }
 
-export default function Footer({ settings }: FooterProps) {
+export default function Footer({ settings, onSelectCategory }: FooterProps) {
   const [year, setYear] = useState<number>(2026);
   const [logoStatus, setLogoStatus] = useState<"loading" | "loaded" | "error">(
     "loading"
@@ -41,6 +42,14 @@ export default function Footer({ settings }: FooterProps) {
   const logoUrl = activeSettings.logo_url.trim();
   const accent = activeSettings.accent_color;
   const storeName = activeSettings.store_name;
+
+  const handleCategoryClick = (category: string) => {
+    if (onSelectCategory) {
+      onSelectCategory(category);
+      const productsEl = document.getElementById("products");
+      productsEl?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   return (
     <footer
@@ -101,12 +110,22 @@ export default function Footer({ settings }: FooterProps) {
             <ul className="space-y-2 text-sm">
               {CATEGORIES.map((cat) => (
                 <li key={cat}>
-                  <Link
-                    href="/#products"
-                    className="text-gray-400 transition hover:text-white"
-                  >
-                    {cat}
-                  </Link>
+                  {onSelectCategory ? (
+                    <button
+                      type="button"
+                      onClick={() => handleCategoryClick(cat)}
+                      className="text-gray-400 transition hover:text-white"
+                    >
+                      {cat}
+                    </button>
+                  ) : (
+                    <Link
+                      href="/#products"
+                      className="text-gray-400 transition hover:text-white"
+                    >
+                      {cat}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
@@ -128,18 +147,26 @@ export default function Footer({ settings }: FooterProps) {
               </li>
               <li>
                 <Link
-                  href="/#products"
+                  href="/#offers"
                   className="text-gray-400 transition hover:text-white"
                 >
-                  كل المنتجات
+                  أقوى العروض
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/admin"
+                  href="/#featured"
                   className="text-gray-400 transition hover:text-white"
                 >
-                  لوحة التحكم (Dashboard)
+                  أحدث المنتجات
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/#products"
+                  className="text-gray-400 transition hover:text-white"
+                >
+                  كل المنتجات
                 </Link>
               </li>
             </ul>
@@ -156,7 +183,13 @@ export default function Footer({ settings }: FooterProps) {
                   className="h-4 w-4 shrink-0"
                   style={{ color: accent }}
                 />
-                <span dir="ltr">+20 100 771 2634</span>
+                <a
+                  href="tel:+201007712634"
+                  dir="ltr"
+                  className="transition hover:text-white"
+                >
+                  +20 100 771 2634
+                </a>
               </li>
               <li className="flex items-start gap-2">
                 <MapPin
