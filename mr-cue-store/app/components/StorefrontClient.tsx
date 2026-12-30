@@ -71,6 +71,30 @@ export default function StorefrontClient({
     () => (Array.isArray(products) ? products : []),
     [products]
   );
+  useEffect(() => {
+  if (typeof window === "undefined") return;
+
+  // منع المتصفح من الرجوع لموضع تمرير قديم عند عمل Refresh
+  if ("scrollRestoration" in window.history) {
+    window.history.scrollRestoration = "manual";
+  }
+
+  // مسح #products لو موجود والرجوع لأعلى الصفحة (الهيرو)
+  if (window.location.hash === "#products") {
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search
+    );
+    window.scrollTo({ top: 0, behavior: "auto" });
+  } else if (!window.location.hash) {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+}, []);
+
+const scrollToProducts = () => {
+  document.getElementById("products")?.scrollIntoView({ behavior: "smooth" });
+};
 
   useEffect(() => {
     setLogoStatus(logoUrl ? "loading" : "error");
@@ -355,10 +379,10 @@ export default function StorefrontClient({
           {/* Trust Bar */}
           <div className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-3 md:grid-cols-4">
             {[
-              { icon: Truck, label: "شحن لجميع المحافظات" },
-              { icon: ShieldCheck, label: "معاينة قبل الاستلام" },
-              { icon: Award, label: "خامات أصلية مضمونة" },
-              { icon: Headphones, label: "دعم لاختيار الوزن والمقاس" },
+           { icon: Truck, label: "شحن لجميع المحافظات" },
+  { icon: ShieldCheck, label: "تغليف آمن وفحص قبل الشحن" },
+  { icon: Award, label: "خامات أصلية مضمونة" },
+  { icon: Headphones, label: "دعم لاختيار الوزن والمقاس" },
             ].map(({ icon: Icon, label }) => (
               <div
                 key={label}

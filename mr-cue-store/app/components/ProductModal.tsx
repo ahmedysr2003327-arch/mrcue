@@ -152,13 +152,7 @@ export default function ProductModal({
               </p>
 
               <div className="mt-5 space-y-2 rounded-2xl border border-white/10 bg-black/30 p-3.5 text-xs text-gray-300">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck
-                    className="h-4 w-4 shrink-0"
-                    style={{ color: accentColor }}
-                  />
-                  <span>فحص ومعاينة كاملة للمنتج قبل الاستلام</span>
-                </div>
+                
                 <div className="flex items-center gap-2">
                   <Truck
                     className="h-4 w-4 shrink-0"
